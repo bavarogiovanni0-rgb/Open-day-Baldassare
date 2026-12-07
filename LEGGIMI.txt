@@ -1,0 +1,21 @@
+SITO DELLE PRESENTAZIONI (GitHub Pages)
+
+1. Metterlo online
+- Su GitHub crea un repository nuovo (per esempio "presentazioni").
+- Carica il file index.html.
+- In Settings > Pages scegli il ramo main e salva. L'indirizzo che ti da GitHub resta sempre lo stesso.
+
+2. Aggiungere una presentazione (solo PDF)
+- In Canva: Condividi > Scarica > PDF.
+- Rinomina il file con il nome del bambino: tutto minuscolo, senza accenti, trattino al posto dello spazio.
+  Giovanni Bavaro  ->  giovanni-bavaro.pdf
+  Se c'e l'apostrofo diventa un trattino: D'Angelo -> d-angelo
+- Caricalo in una cartella che si chiama pdf (su GitHub: Add file > Create new file, scrivi pdf/prova.txt come nome la prima volta, poi Upload files).
+
+3. Aggiungere anche le pagine come immagini (facoltativo)
+- In Canva: Condividi > Scarica > JPG, tutte le pagine.
+- Rinomina le immagini 1.jpg, 2.jpg, 3.jpg... nell'ordine delle pagine.
+- Caricale nella cartella img/giovanni-bavaro/ (stesso nome del PDF).
+- Il sito le mostra una sotto l'altra, e toccandole si ingrandiscono con le frecce.
+
+Il sito accetta anche cognome e nome nell'altro ordine. Dopo un caricamento GitHub puo metterci un paio di minuti.

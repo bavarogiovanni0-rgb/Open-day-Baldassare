@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le presentazioni dei ragazzi</title>
+<style>
+:root{--bg:#f6f4ef;--fg:#1d1d1f;--card:#fff;--line:#ddd8cc;--acc:#2f6f5e;--accfg:#fff;--mut:#6b6b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#17191a;--fg:#ececec;--card:#222526;--line:#363a3b;--acc:#6fc4ad;--accfg:#10201b;--mut:#9a9a9a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;min-height:100vh;display:flex;justify-content:center;padding:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:760px;width:100%;align-self:flex-start;margin-top:6vh}
+h1{margin:0 0 8px;font-size:1.5rem}
+h2{margin:22px 0 10px;font-size:1.15rem}
+.sub{margin:0 0 20px;color:var(--mut)}
+input{width:100%;padding:14px;font-size:1.1rem;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+button,.go{display:block;width:100%;margin-top:14px;padding:14px;font-size:1.05rem;border-radius:10px;border:0;background:var(--acc);color:var(--accfg);cursor:pointer;text-align:center;text-decoration:none}
+#msg{margin-top:14px;color:var(--mut);min-height:1.4em}
+#ris{display:none}
+#slide img{width:100%;display:block;border-radius:10px;margin:0 0 12px;cursor:zoom-in;background:var(--bg)}
+#zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.95);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:6px}
+#zoom .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;color:#fff}
+#zoom button,#zoom a{width:auto;margin:0;padding:10px 16px;border-radius:10px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1rem;cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>Le presentazioni dei ragazzi</h1>
+<p class="sub">Scrivi il nome e il cognome di tuo figlio per vedere e scaricare la sua presentazione.</p>
+<input id="q" type="text" autocomplete="off" placeholder="Nome e cognome">
+<button id="cerca">Cerca</button>
+<div id="msg"></div>
+<div id="ris">
+<h2 id="titolo"></h2>
+<a id="pdf" class="go" style="display:none">Scarica il PDF della presentazione</a>
+<div id="slide" style="margin-top:16px"></div>
+</div>
+</div>
+<div id="zoom">
+<img alt="">
+<div class="bar"><button id="pr">‹</button><span id="cnt"></span><button id="su">›</button><a id="scp" download>Scarica la pagina</a><button id="xx">Chiudi</button></div>
+</div>
+<script>
+// Cartelle del sito (si creano su GitHub caricando un file con quel percorso):
+//   pdf/giovanni-bavaro.pdf            la presentazione completa
+//   img/giovanni-bavaro/1.jpg, 2.jpg…  le pagine come immagini (facoltative)
+// Il nome file è in minuscolo, senza accenti, con i trattini al posto degli spazi.
+
+function pulisci(s){ return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+
+function candidati(testo){
+  var t = pulisci(testo).replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2");
+  var p = t.split(/[^a-z0-9]+/).filter(Boolean);
+  if (!p.length) return [];
+  var out = [], visti = {};
+  function agg(a){ var n = a.join("-"); if (!visti[n]) { visti[n] = 1; out.push(n); } }
+  agg(p); agg(p.slice().reverse());
+  for (var i = 1; i < p.length; i++) agg(p.slice(i).concat(p.slice(0, i)));
+  return out;
+}
+
+async function esiste(url){
+  try { var r = await fetch(url, { method: "HEAD", cache: "no-store" }); return r.ok; }
+  catch (e) { return false; }
+}
+
+function provaImmagine(url){
+  return new Promise(function(ok){
+    var im = new Image();
+    im.onload = function(){ ok(true); };
+    im.onerror = function(){ ok(false); };
+    im.src = url + "?v=" + Date.now();
+  });
+}
+
+var pagine = [], idx = 0;
+function mostraZoom(){
+  var z = document.getElementById("zoom");
+  z.querySelector("img").src = pagine[idx];
+  document.getElementById("cnt").textContent = (idx + 1) + " / " + pagine.length;
+  document.getElementById("scp").href = pagine[idx];
+}
+function apri(i){ idx = i; document.getElementById("zoom").classList.add("on"); mostraZoom(); }
+function chiudi(){ document.getElementById("zoom").classList.remove("on"); }
+document.getElementById("pr").onclick = function(){ idx = (idx + pagine.length - 1) % pagine.length; mostraZoom(); };
+document.getElementById("su").onclick = function(){ idx = (idx + 1) % pagine.length; mostraZoom(); };
+document.getElementById("xx").onclick = chiudi;
+document.getElementById("zoom").onclick = function(e){ if (e.target === this) chiudi(); };
+document.addEventListener("keydown", function(e){
+  if (!document.getElementById("zoom").classList.contains("on")) return;
+  if (e.key === "Escape") chiudi();
+  if (e.key === "ArrowLeft") document.getElementById("pr").click();
+  if (e.key === "ArrowRight") document.getElementById("su").click();
+});
+
+async function cerca(){
+  var msg = document.getElementById("msg"), ris = document.getElementById("ris");
+  ris.style.display = "none";
+  var lista = candidati(document.getElementById("q").value);
+  if (!lista.length) { msg.textContent = "Scrivi il nome e il cognome."; return; }
+  msg.textContent = "Cerco…";
+  for (var i = 0; i < lista.length; i++) {
+    var slug = lista[i];
+    var haPdf = await esiste("pdf/" + slug + ".pdf");
+    var haImg = await provaImmagine("img/" + slug + "/1.jpg");
+    if (!haPdf && !haImg) continue;
+    var nome = slug.replace(/-/g, " ").replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); });
+    document.getElementById("titolo").textContent = nome;
+    var a = document.getElementById("pdf");
+    if (haPdf) { a.href = "pdf/" + slug + ".pdf"; a.setAttribute("download", slug + ".pdf"); a.style.display = "block"; }
+    else a.style.display = "none";
+    var box = document.getElementById("slide");
+    box.textContent = "";
+    pagine = [];
+    if (haImg) {
+      var n = 1;
+      while (n <= 80 && (n === 1 || await provaImmagine("img/" + slug + "/" + n + ".jpg"))) {
+        pagine.push("img/" + slug + "/" + n + ".jpg"); n++;
+      }
+      pagine.forEach(function(src, k){
+        var im = document.createElement("img");
+        im.src = src; im.alt = nome + ", pagina " + (k + 1); im.loading = "lazy";
+        im.onclick = function(){ apri(k); };
+        box.appendChild(im);
+      });
+    }
+    msg.textContent = "";
+    ris.style.display = "block";
+    return;
+  }
+  msg.textContent = "Non trovo nessuna presentazione con questo nome. Controlla di aver scritto bene nome e cognome.";
+}
+document.getElementById("cerca").onclick = cerca;
+document.getElementById("q").onkeydown = function(e){ if (e.key === "Enter") cerca(); };
+</script>
+</body>
+</html>
