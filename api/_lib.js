@@ -52,8 +52,14 @@ export function normalizeName(value) {
 
 export async function getCanvaToken() {
   const saved = await readJson('private/config/canva-token.json');
-  if (!saved?.refresh_token) throw new Error('Canva non è ancora collegato. Apri /admin.html e collega Canva.');
+  if (!saved?.access_token) throw new Error('Canva non è ancora collegato. Apri /admin.html e collega Canva.');
+
+  // Canva may return an authorization-code token without a refresh token.
+  // Use the access token while it is valid; refresh only when a refresh token exists.
   if (saved.expires_at && Date.now() < saved.expires_at - 60000) return saved.access_token;
+  if (!saved.refresh_token) {
+    throw new Error('La sessione Canva è scaduta. Riapri /admin.html e collega di nuovo Canva.');
+  }
 
   const id = process.env.CANVA_CLIENT_ID;
   const secret = process.env.CANVA_CLIENT_SECRET;
