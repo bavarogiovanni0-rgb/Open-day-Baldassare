@@ -83,9 +83,12 @@ export default async function handler(req, res) {
 
     const remaining = [];
     let completed = 0;
+    let checked = 0;
     for (const item of catalog.pending) {
       if (item.failed) continue;
       if (!item.job_id) { remaining.push(item); continue; }
+      if (checked >= 5) { remaining.push(item); continue; }
+      checked++;
       try {
         const result = await saveExport(token, item);
         if (result.waiting) { remaining.push(item); continue; }
