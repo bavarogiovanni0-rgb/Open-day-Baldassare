@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     let continuation = null;
     let pageCount = 0;
     do {
-      const query = new URLSearchParams({ ownership: 'owned', sort_by: 'updated_at', order_by: 'desc' });
+      const query = new URLSearchParams({ ownership: 'owned', sort_by: 'modified_descending', limit: '100' });
       if (continuation) query.set('continuation', continuation);
       const data = await canvaFetch('/designs?' + query.toString(), token);
       const designs = data.items || data.designs || [];
