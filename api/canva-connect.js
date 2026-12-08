@@ -7,8 +7,8 @@ export default async function handler(req, res) {
     return json(res, 401, { error: 'Chiave amministratore non valida.' });
   }
   const clientId = process.env.CANVA_CLIENT_ID;
-  if (!clientId || !process.env.CANVA_CLIENT_SECRET || !process.env.BLOB_READ_WRITE_TOKEN) {
-    return json(res, 500, { error: 'Prima configura CANVA_CLIENT_ID, CANVA_CLIENT_SECRET e collega il Blob privato.' });
+  if (!clientId || !process.env.CANVA_CLIENT_SECRET) {
+    return json(res, 500, { error: 'Prima configura CANVA_CLIENT_ID e CANVA_CLIENT_SECRET su Vercel.' });
   }
 
   const state = crypto.randomBytes(32).toString('hex');
