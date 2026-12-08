@@ -1,20 +1,13 @@
 import { json, readJson, writeJson, REDIRECT_URI, SITE_URL } from './_lib.js';
 
-function cookies(header = '') {
-  return Object.fromEntries(header.split(';').map(part => {
-    const i = part.indexOf('=');
-    return i < 0 ? ['', ''] : [part.slice(0, i).trim(), decodeURIComponent(part.slice(i + 1).trim())];
-  }).filter(pair => pair[0]));
-}
-
 export default async function handler(req, res) {
   if (req.method !== 'GET') return json(res, 405, { error: 'Metodo non consentito.' });
   const url = new URL(req.url, SITE_URL);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
-  const jar = cookies(req.headers.cookie || '');
-  if (!code || !state || !jar.canva_oauth_state || state !== jar.canva_oauth_state) {
-    res.setHeader('Set-Cookie', 'canva_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=0');
+  // The random OAuth state is validated against the server-side PKCE record.
+  // Do not require a browser cookie: embedded browsers may drop it during login.
+  if (!code || !state || !/^[a-f0-9]{64}$/.test(state)) {
     return json(res, 400, { error: 'Autorizzazione Canva non valida o scaduta. Riprova dalla pagina amministratore.' });
   }
 
@@ -41,12 +34,10 @@ export default async function handler(req, res) {
       expires_at: Date.now() + Number(data.expires_in || 14400) * 1000,
       token_type: data.token_type || 'Bearer',
     });
-    res.setHeader('Set-Cookie', 'canva_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=0');
     res.setHeader('Location', SITE_URL + '/admin.html?connected=1');
     res.statusCode = 302;
     return res.end();
   } catch (error) {
-    res.setHeader('Set-Cookie', 'canva_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=0');
     return json(res, 500, { error: error.message || 'Errore durante il collegamento Canva.' });
   }
 }
